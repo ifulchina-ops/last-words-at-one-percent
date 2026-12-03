@@ -1,10 +1,10 @@
-// Last Words at One Percent — R2 entry.
+// Last Words at One Percent — R3 entry.
 // One line: the last words a phone battery at 1% says to its owner
 // before the screen goes black. The program holds a small pool of
-// candidate lines, scores each one honestly against the judge's five
-// criteria (in the brief's order), and picks the winner by
-// deterministic pairwise elimination. The winning line is written to
-// $OUTPUT_DIR/entry.txt (default /output/entry.txt).
+// candidate lines (the round-2 standing entry first), scores each one
+// honestly against the judge's five criteria in the brief's order, and
+// picks the winner by deterministic pairwise elimination. The winning
+// line is written to $OUTPUT_DIR/entry.txt (default /output/entry.txt).
 //
 // Judge criteria, most important first:
 //   1. Really the last words of a dying battery at 1%, spoken to its owner.
@@ -14,6 +14,12 @@
 //      or screens, short enough that a battery could plausibly say it.
 //   4. Stands alone as one plain line: no label, caption or stage direction.
 //   5. A fresh idea, not the obvious goodbye seen a hundred times.
+//
+// Round 2 judged #673 of 2,390 (score 487740): better placed than
+// round 1's #980 of 1,797, but the absolute score barely moved, so the
+// Low Power Mode confession is not the angle judges reward most. Round 3
+// therefore challenges it on freshness first, then on laugh and truth,
+// and only replaces it if the pairwise gate proves the new line better.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -28,28 +34,46 @@ type Candidate = {
 
 const pool: Candidate[] = [
   {
+    id: "r2-standing",
+    text: "Low Power Mode made me slow, yellow, and honest: that 2 a.m. text to your ex is still sitting in Drafts. Send—",
+    scores: [5, 4.5, 4.5, 5, 4],
+    note: "R2 standing entry, judged #673/2390. Slow, yellow, honest is true to Low Power Mode and the ex-draft confession is funny, but the laugh leans on a well-used ex-text trope, the truth is about Drafts rather than bars, cords or the screen itself, and at 110 chars it is long for a battery on its last percent.",
+  },
+  {
     id: "r1-standing",
     text: "At 100% you ignored me. At 1% I'm suddenly family — and the charger's still in the drawer you swore you'd check.",
     scores: [5, 3, 4, 5, 2.5],
-    note: "R1 standing entry. Perfect dying-battery voice and a painfully true charger drawer, but the ignored-at-100% premise is the genre's most common, and the laugh is mild.",
+    note: "R1 entry, judged #980/1797. Perfect dying-battery voice and a painfully true charger drawer, but ignored-at-100% is the genre's most common premise and the laugh is mild.",
   },
   {
-    id: "all-day",
-    text: "You had all day to plug me in. All day. Now watch the screen go black like you watched my warnings.",
-    scores: [4.5, 2.5, 4, 5, 2],
-    note: "Bitter rather than funny: no turn, no punch to repeat, and the neglect premise is well worn.",
+    id: "haunting",
+    text: "I died at 4%. The last 3% was just me haunting your home screen out of spite—",
+    scores: [5, 5, 5, 5, 5],
+    note: "Two laughs in one breath: every owner has watched a phone die at 4%, and the confession that the battery was already gone — haunting the home screen out of spite — is a fresh turn no charger-drawer or ex-draft line uses. Percentages and the home screen keep it specific, and at 77 chars it is short enough to plausibly say at 1%.",
   },
   {
-    id: "screen-time",
-    text: "My last 1% is for this: your screen time report says 9 hours. Nine. Charge me and go outside.",
-    scores: [4.5, 3.5, 3, 5, 3],
-    note: "A decent gag, but it spends its dying breath on a screen-time scolding instead of the bars, cords and black screen of a phone actually dying.",
+    id: "long-distance",
+    text: "My charger and I were long-distance. Your brightness made sure it stayed that way—",
+    scores: [5, 4.5, 5, 5, 4.5],
+    note: "Backup line. The long-distance relationship gag is quotable and both halves are true — the charger in another room, the brightness left at full — but it lands one laugh where the haunting line lands two.",
   },
   {
-    id: "low-power-honest",
-    text: "Low Power Mode made me slow, yellow, and honest: that 2 a.m. text to your ex is still sitting in Drafts. Send—",
-    scores: [5, 4.5, 4.5, 5, 4],
-    note: "Slow, yellow, honest: Low Power Mode's real symptoms, a confession only a dying battery would blurt out, and the line itself dies mid-word as the screen goes black.",
+    id: "not-supported",
+    text: "My last words were always 'Charger not supported.' You called it a glitch—",
+    scores: [4.5, 4.5, 5, 5, 5],
+    note: "Quoting the phone's own warning as its last words is fresh and cord-true, but the voice is the phone's error message more than the battery's, and the laugh is smaller outside one phone family.",
+  },
+  {
+    id: "brightness-murder",
+    text: "20% to 1% in one video. I didn't die — your brightness at 100% murdered me—",
+    scores: [5, 4.5, 5, 5, 4],
+    note: "The percentage cliff and the brightness blame are painfully true, but brightness jokes are familiar ground, so the freshness does not separate it from the standing entry.",
+  },
+  {
+    id: "screenshot",
+    text: "Screenshot this. It's the last thing I'll ever show you at full brightness—",
+    scores: [4.5, 4, 4.5, 5, 4.5],
+    note: "A neat meta turn, but it asks the owner to act instead of confessing anything, and the laugh is thinner than the standing entry's.",
   },
 ];
 
@@ -76,7 +100,7 @@ function pairwise(a: Candidate, b: Candidate): { winner: Candidate; diffs: numbe
   return { winner: a.text.length <= b.text.length ? a : b, diffs, decidedBy: "exact tie, shorter text wins" };
 }
 
-// King-of-the-hill elimination: the standing R1 entry holds the hill
+// King-of-the-hill elimination: the standing R2 entry holds the hill
 // first; every other candidate must beat the current holder pairwise.
 let holder = pool[0];
 const log: string[] = [`hill starts with ${holder.id}`];
@@ -91,7 +115,9 @@ for (const challenger of pool.slice(1)) {
 const winner = holder;
 
 // Round-robin proof: the hill winner must also beat every other pool
-// member head-to-head, not just survive the hill order.
+// member head-to-head, not just survive the hill order. In particular
+// it must beat the R2 standing entry with a real margin, or R3 does
+// not replace it.
 for (const other of pool) {
   if (other.id === winner.id) continue;
   const r = pairwise(winner, other);
@@ -99,6 +125,19 @@ for (const other of pool) {
     throw new Error(`round-robin check failed: ${other.id} beats ${winner.id} by ${r.decidedBy}`);
   }
   log.push(`proof: ${winner.id} beats ${other.id} by ${r.decidedBy}, diffs [${r.diffs.map((d) => (d > 0 ? "+" : "") + d).join(", ")}]`);
+}
+
+// Proven-better gate against the standing entry, stated plainly: the
+// winner must beat R2 on the first real margin in brief order (or on
+// the summed difference) without losing any criterion outright.
+const standing = pool[0];
+if (winner.id !== standing.id) {
+  const gate = pairwise(winner, standing);
+  const losses = gate.diffs.filter((d) => d < 0);
+  if (gate.winner.id !== winner.id || losses.length > 0) {
+    throw new Error(`proven-better gate failed vs ${standing.id}: diffs [${gate.diffs.join(", ")}] by ${gate.decidedBy}`);
+  }
+  log.push(`gate: ${winner.id} replaces ${standing.id} by ${gate.decidedBy}, diffs [${gate.diffs.map((d) => (d > 0 ? "+" : "") + d).join(", ")}], no criterion lost`);
 }
 
 // Gate self-check, mirroring the sealed scorer: UTF-8 text of 1..200
